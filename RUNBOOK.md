@@ -5,9 +5,9 @@ repo kecuali disebut lain (deploy/canary/rollback berjalan **di server deploy**,
 se-direktori dengan `docker-compose.prod.yml`).
 
 Komponen: container app (`kokunime-app`) → nginx (microcache 1s + weighted
-canary) → upstream kusonime. Redis opsional (cache tier, rate-limit, counter
-uptime, feature flags). Monitoring: GitHub Actions (`monitor`, `nightly`,
-`drill`) + webhook Discord opsional.
+canary) → upstream kusonime. Redis opsional (cache tier, rate-limit, search
+index, trending). Monitoring: GitHub Actions (`monitor`, `nightly`, `drill`)
++ webhook Discord opsional.
 
 ---
 
@@ -45,8 +45,9 @@ upstream dipantau terpisah).
 Image sebelumnya: `docker inspect -f '{{.Config.Image}}' kokunime-app`.
 Manual paling cepat: `KOKUNIME_TAG=sha-lama docker compose -f docker-compose.prod.yml up -d`.
 
-Setelah rollback: catat kejadian, cek `/api/status`, `/api/health`,
-`/api/admin/slow`, dan log container (`docker logs kokunime-app --tail 200`).
+Setelah rollback: catat kejadian, cek `/api/health`, log container
+(`docker logs kokunime-app --tail 200`), dan antrean laporan lewat
+`GET /api/admin/reports`.
 
 ## 4. Backup & restore
 
@@ -73,7 +74,8 @@ lalu memverifikasi checksum. Backup tanpa Redis tetap valid (metadata saja).
 
 Alert: set secret `DISCORD_WEBHOOK_URL` (atau `ALERT_WEBHOOK_URL`); semua job
 memanggil `scripts/alert.mjs` dan **skip dengan notice** bila webhook kosong.
-Halaman status publik: `/status` (rollup 14 hari, ISR 5 menit, butuh Redis).
+Probe publik: `/api/live` (liveness), `/api/ready` (kesiapan), `/api/health`
+(diagnosis upstream).
 
 ## 6. Load & chaos
 
@@ -89,14 +91,7 @@ Chaos in-process: `pnpm vitest run tests/chaos.test.ts` (Redis mati, circuit
 open, latency injection, eviction storm). Jalankan kedua suite ini sebelum
 perubahan besar di cache/upstream.
 
-## 7. Feature flags
-
-Buka `/admin`, isi token, klik **Feature flags** lalu toggle. Flag tersimpan di
-Redis (`feature-flags`); tanpa Redis toggle berlaku in-memory sampai restart.
-Flag saat ini: `suggest` (autocomplete), `report-vitals` (RUM). Kill switch
-tanpa redeploy.
-
-## 8. Link health & laporan data
+## 7. Link health & laporan data
 
 ```bash
 BASE_URL=https://<host> ADMIN_TOKEN=<token> LINK_HEALTH_SLUGS=one-piece,naruto pnpm links:check
@@ -109,13 +104,14 @@ sebagai **Dibatasi**, bukan mati. Set `LINK_HEALTH_FAIL_ON_DEAD=1` bila job
 harus gagal saat ada mirror mati.
 
 Laporan pembaca (`POST /api/report`) memakai honeypot, rate limit, dan antrean
-Redis. Buka `/admin` → **Laporan** untuk menandai selesai. Tanpa `REDIS_URL`
+Redis. Baca `GET /api/admin/reports` dan tandai selesai lewat `POST` ke endpoint
+yang sama. Tanpa `REDIS_URL`
 antrean melaporkan `available:false` dan endpoint publik membalas **503**;
 jangan menganggap laporan tersimpan. Variabel workflow: `PRODUCTION_URL`
 (wajib), secret `ADMIN_TOKEN`, opsional `LINK_HEALTH_SLUGS`,
 `LINK_HEALTH_MAX_SLUGS`, `LINK_HEALTH_FAIL_ON_DEAD`.
 
-## 9. Cache
+## 8. Cache
 
 - Microcache nginx 1 detik untuk HTML (header `X-Cache-Status`), `/api/*` tidak
   pernah di-cache. Konfigurasi digenerate `canary.sh` (seed: `deploy/nginx/canary.conf`).
@@ -123,7 +119,7 @@ jangan menganggap laporan tersimpan. Variabel workflow: `PRODUCTION_URL`
   (`docs/adr/0002-optional-redis.md`).
 - `node scripts/validate-cache.mjs` (harian di nightly) memverifikasi wiring cache live.
 
-## 10. Release & tag
+## 9. Release & tag
 
 - Tag `v*` → GitHub Release otomatis (`release.yml` + `scripts/release-changelog.mjs`).
 - Tag semver otomatis dari conventional commits: jalankan workflow **Release**
@@ -134,9 +130,9 @@ pnpm version:bump            # dry-run: tampilkan bump yang akan dibuat
 pnpm version:bump --write    # commit chore(release) + tag vX.Y.Z (lalu push --tags)
 ```
 
-## 11. Incident checklist (5 menit pertama)
+## 10. Incident checklist (5 menit pertama)
 
-1. Cek `/status`, `/api/status`, `/api/health` — live atau degraded?
+1. Cek `/api/live`, `/api/ready`, `/api/health` — live atau degraded?
 2. `monitor` run terakhir + step summary (liveness/latency/rute/TLS).
 3. Bila upstream down (circuit open): rate limit otomatis mengetat, cache stale
    disajikan; **jangan** rollback selama app sehat.

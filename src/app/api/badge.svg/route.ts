@@ -1,5 +1,4 @@
 import { redisHealth } from "@/lib/redis";
-import { getUptimeRollup } from "@/lib/uptime";
 
 export const dynamic = "force-dynamic";
 
@@ -17,28 +16,13 @@ const renderBadge = (message: string, color: string): string => `<svg xmlns="htt
   </g>
 </svg>`;
 
-// Self-hosted status badge (README embed):
-//   /api/badge.svg                → app/Redis health (green "operational", red "degraded")
-//   /api/badge.svg?metric=uptime  → today's uptime % against the 99.5% SLO
+// Self-hosted health badge (README embed): green "operational", red "degraded".
 // Cached 60s at the edge.
-export async function GET(request: Request): Promise<Response> {
-  const metric = new URL(request.url).searchParams.get("metric") ?? "health";
-  let message: string;
-  let color: string;
+export async function GET(): Promise<Response> {
+  const health = await redisHealth().catch(() => "error" as const);
+  const degraded = health === "error";
 
-  if (metric === "uptime") {
-    const [today] = await getUptimeRollup(1);
-    const pct = today?.uptime_pct ?? null;
-    message = pct === null ? "no data" : `${pct}%`;
-    color = pct === null ? "#6b7280" : pct >= 99.5 ? "#2f9e44" : pct >= 99 ? "#f08c00" : "#d9480f";
-  } else {
-    const health = await redisHealth().catch(() => "error" as const);
-    const degraded = health === "error";
-    message = degraded ? "degraded" : "operational";
-    color = degraded ? "#d9480f" : "#2f9e44";
-  }
-
-  return new Response(renderBadge(message, color), {
+  return new Response(renderBadge(degraded ? "degraded" : "operational", degraded ? "#d9480f" : "#2f9e44"), {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600",

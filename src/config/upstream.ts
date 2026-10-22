@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { canRequest, recordFailure, recordSuccess } from "@/lib/circuit-breaker";
-import { incrementMetric, observeHistogram } from "@/lib/metrics";
 import { redisGet, redisSet } from "@/lib/redis";
 import { SCRAPE_BASE_URL } from "@/services/scraper/constants";
 
@@ -115,9 +114,7 @@ const request = async (path: string, attempt = 0, config?: UpstreamRequestConfig
     });
   }
 
-  const startedAt = Date.now();
   const absoluteUrl = new URL(path, SCRAPE_BASE_URL).toString();
-  const finishAttempt = (): void => observeHistogram("upstream_request_duration_ms", Date.now() - startedAt);
 
   try {
     // Conditional GET: replay the stored validators so unchanged pages answer
@@ -129,9 +126,7 @@ const request = async (path: string, attempt = 0, config?: UpstreamRequestConfig
     if (status === 304 && validator) {
       const cachedBody = await redisGet(bodyKey(absoluteUrl));
       if (typeof cachedBody === "string" && (config?.expectBrand === false || cachedBody.includes("Kusonime"))) {
-        finishAttempt();
         recordSuccess(UPSTREAM_CIRCUIT_KEY);
-        incrementMetric("upstream_success");
         return {
           data: cachedBody,
           status: 200,
@@ -185,9 +180,7 @@ const request = async (path: string, attempt = 0, config?: UpstreamRequestConfig
       void redisSet(bodyKey(absoluteUrl), data, VALIDATOR_TTL_SECONDS);
     }
 
-    finishAttempt();
     recordSuccess(UPSTREAM_CIRCUIT_KEY);
-    incrementMetric("upstream_success");
     return {
       data,
       status,
@@ -196,19 +189,14 @@ const request = async (path: string, attempt = 0, config?: UpstreamRequestConfig
       config: { url: path },
     };
   } catch (error) {
-    finishAttempt();
     const status = (error as UpstreamErrorLike).response?.status;
     const retryable = !status || status === 429 || status >= 500;
 
     if (!retryable || attempt >= MAX_RETRIES) {
-      if (retryable) {
-        recordFailure(UPSTREAM_CIRCUIT_KEY);
-        incrementMetric("upstream_failure");
-      }
+      if (retryable) recordFailure(UPSTREAM_CIRCUIT_KEY);
       throw error;
     }
 
-    incrementMetric("upstream_retry");
     await new Promise((resolve) => setTimeout(resolve, retryDelay(attempt + 1)));
     return request(path, attempt + 1, config);
   }

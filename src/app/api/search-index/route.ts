@@ -2,7 +2,6 @@ import { getIndexDump } from "@/lib/search-index";
 import { problemResponse } from "@/lib/api-error";
 import { checkEtagMatch, generateEtag } from "@/lib/etag";
 import { RATE_LIMIT_WINDOW_MS, RATE_LIMITS } from "@/config/constants";
-import { isFeatureEnabled } from "@/lib/feature-flags";
 import { checkRateLimit, getRateLimitHeaders } from "@/lib/rate-limit";
 import { getRequestId } from "@/lib/request-id";
 import { NextRequest, NextResponse } from "next/server";
@@ -31,8 +30,7 @@ export async function GET(request: NextRequest): Promise<NextResponse | Response
     });
   }
 
-  const enabled = await isFeatureEnabled("suggest");
-  const dump = enabled ? await getIndexDump() : [];
+  const dump = await getIndexDump();
   const payload = {
     total: dump.length,
     items: dump.map((item) => [item.slug, item.title, item.image ?? "", item.release ?? "", item.genres ?? []]),

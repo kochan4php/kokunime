@@ -5,11 +5,11 @@ Katalog anime batch dan episode dengan subtitle Indonesia. Kokunime tidak menyed
 ## Fitur
 
 - Katalog anime, genre, musim, tahun, studio, dan halaman update.
-- Detail anime: sinopsis, metadata, episode, batch, mirror unduhan, QR, dan ekspor daftar unduhan.
-- Pencarian instan + pencarian offline (indeks lokal di perangkat), filter, tag pribadi, bookmark, koleksi, perbandingan, dan roulette.
+- Detail anime: sinopsis, metadata, episode, batch, mirror unduhan, dan ekspor daftar unduhan.
+- Pencarian instan + pencarian offline (indeks lokal di perangkat), filter, tag pribadi, bookmark, koleksi, dan perbandingan.
 - PWA: halaman tersimpan offline, pencarian offline, antrean aksi, pembaruan service worker, dan badge inbox.
-- API publik REST + GraphQL, OpenAPI, feed RSS/Atom/JSON, sitemap, oEmbed, dan badge status.
-- Admin ops: warm-up indeks, revalidasi cache, feature flag, metrics, vitals, slow request, status uptime, link health, dan antrean laporan.
+- API publik REST, OpenAPI, feed RSS/Atom/JSON, sitemap, oEmbed, dan badge status.
+- Admin ops: revalidasi cache, link health, dan antrean laporan.
 - Tanpa iklan, tanpa analytics pihak ketiga, dan tanpa cookie pelacak.
 
 ## Menjalankan
@@ -35,10 +35,10 @@ pnpm start
 | Variable | Wajib | Fungsi |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Tidak | Origin publik untuk canonical, sitemap, Open Graph, dan IndexNow. Default ke URL demo. |
-| `REDIS_URL` | Tidak | Cache bersama, rate limit lintas instance, search index, trending, uptime, dan feature flag. Tanpa ini semua fitur turun ke fallback in-memory. |
+| `REDIS_URL` | Tidak | Cache bersama, rate limit lintas instance, search index, dan trending. Tanpa ini semua fitur turun ke fallback in-memory. |
 | `ADMIN_TOKEN` | Tidak | Bearer token untuk endpoint `/api/admin/*`. Kosong = endpoint admin 404. |
-| `METRICS_TOKEN` | Tidak | Bearer token untuk `/api/metrics`; fallback token admin. |
-| `ERROR_WEBHOOK_URL` | Tidak | Webhook Discord untuk error server/client dan Web Vitals lambat. |
+| `METRICS_TOKEN` | Tidak | Bearer token fallback untuk endpoint `/api/admin/*`. |
+| `ERROR_WEBHOOK_URL` | Tidak | Webhook Discord untuk error server/client. |
 | `CSP_ENFORCE` | Tidak | Set `1` untuk mengubah CSP penuh dari Report-Only menjadi enforcing. |
 
 Detail lengkap ada di [`docs/env.md`](docs/env.md).
@@ -53,7 +53,7 @@ Browser/PWA -> nginx -> Next.js App Router -> cache (memory -> Redis -> ISR/upst
 - Server components mengambil data lewat `src/services/scraper/` dan `src/services/cache.ts`.
 - Cache berlapis: memory, Redis opsional, `unstable_cache`, lalu upstream.
 - Service worker (`public/sw.js`) menangani shell offline, halaman tersimpan, API read-only, dan background sync.
-- API publik berada di `src/app/api/`; dokumentasi interaktif ada di `/api`, spesifikasi di `/api/openapi.json`.
+- API publik berada di `src/app/api/`; spesifikasi mesin ada di `/api/openapi.json`.
 - Semua route punya loading boundary yang sesuai; `/offline` sengaja tanpa loading karena menjadi fallback service worker.
 
 ## Verifikasi
@@ -66,13 +66,11 @@ pnpm verify
 
 `verify` menjalankan format check, lint, seluruh test, build produksi, gate tanpa pihak ketiga, allowlist dependensi, budget bundle, budget ukuran file, dan pemeriksaan export mati.
 
-Gate browser (butuh Chrome/Edge dan server produksi):
+Gate browser (butuh server produksi yang berjalan):
 
 ```bash
-BASE_URL=http://localhost:3000 pnpm visual:smoke
-BASE_URL=http://localhost:3000 pnpm ux:v2
-BASE_URL=http://localhost:3000 pnpm a11y:v2
-BASE_URL=http://localhost:3000 pnpm seo:v3
+BASE_URL=http://localhost:3000 pnpm e2e
+BASE_URL=http://localhost:3000 pnpm offline:smoke
 ```
 
 ## Struktur penting
@@ -80,11 +78,11 @@ BASE_URL=http://localhost:3000 pnpm seo:v3
 | Path | Isi |
 | --- | --- |
 | `src/app` | Route App Router, metadata, loading/error boundary, API |
-| `src/components` | Komponen UI, termasuk PWA, admin, dan skeleton |
+| `src/components` | Komponen UI, termasuk PWA dan skeleton |
 | `src/sections` | Komposisi halaman (home, listing, detail, feed) |
 | `src/services/scraper` | Parser dan sumber data upstream |
-| `src/lib` | Cache, Redis, rate limit, SEO, observability, keamanan |
-| `src/utils` | Util lokal-first: bookmark, koleksi, offline, i18n, QR |
+| `src/lib` | Cache, Redis, rate limit, SEO, dan keamanan |
+| `src/utils` | Util lokal-first: bookmark, koleksi, offline, dan pengaturan |
 | `tests` | Vitest node + jsdom |
 | `scripts` | Gate kualitas, load test, smoke, operasi |
 | `docs/adr` | Keputusan arsitektur |
@@ -93,7 +91,7 @@ BASE_URL=http://localhost:3000 pnpm seo:v3
 
 - Tidak ada streaming, komentar, akun cloud, atau iklan.
 - Data dapat tertinggal satu TTL; halaman menampilkan status data basi bila terdeteksi.
-- Ketersediaan tautan unduhan bergantung pada mirror pihak ketiga; cek berkala berjalan lewat workflow `link-health` atau tombol admin. Laporan pembaca masuk ke antrean Redis dan dibaca dari `/admin`; tanpa Redis endpoint laporan menjawab 503, bukan pura-pura sukses.
+- Ketersediaan tautan unduhan bergantung pada mirror pihak ketiga; cek berkala berjalan lewat workflow `link-health`. Laporan pembaca masuk ke antrean Redis dan dibaca lewat `GET /api/admin/reports`; tanpa Redis endpoint laporan menjawab 503, bukan pura-pura sukses.
 - Situs ini tidak menyimpan berkas anime dan tidak mengklaim kepemilikan konten.
 
 ## Dokumentasi

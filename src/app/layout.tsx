@@ -3,8 +3,6 @@ import ServiceWorkerRegister from "@/components/sw-register";
 import SpeculationRules from "@/components/speculation-rules";
 import RouteProgressBar from "@/components/route-progress-bar";
 import RouteAnnouncer from "@/components/route-announcer";
-import WebVitals from "@/components/web-vitals";
-import ThemeSync from "@/components/theme-sync";
 import Toaster from "@/components/toaster";
 import { JSX, Suspense } from "react";
 import { Viewport } from "next";
@@ -18,21 +16,18 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fdf5eb" },
-    { media: "(prefers-color-scheme: dark)", color: "#15110d" },
-  ],
+  themeColor: "#fdf5eb",
 };
 
-const themeScript = `(function(){try{var s={};try{s=JSON.parse(localStorage.getItem(STORAGE_KEYS.userSettings))||{};}catch(e){}var t=s.theme||"system";if(t==="dark"||(t==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.setAttribute("data-theme","dark");var a=s.accent||localStorage.getItem(STORAGE_KEYS.accent);if(a&&a!=="orange")document.documentElement.setAttribute("data-accent",a);var f=s.font||localStorage.getItem(STORAGE_KEYS.font);if(f&&f!=="mono")document.documentElement.setAttribute("data-font",f);var fs=s.fontSize;if(fs&&fs!=="normal")document.documentElement.setAttribute("data-font-size",fs);if(s.density==="compact")document.documentElement.setAttribute("data-density","compact");var rm=s.reduceMotion!==undefined?s.reduceMotion:true;if(rm)document.documentElement.setAttribute("data-reduce-motion","true");if(s.readingMode&&s.readingMode!=="none")document.documentElement.setAttribute("data-reading-mode",s.readingMode);var n=s.nightShift||localStorage.getItem(STORAGE_KEYS.nightShift)==="true";if(n)document.documentElement.setAttribute("data-night-shift","true");}catch(e){}})();`;
+const appearanceScript = `(function(){try{var s={};try{s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEYS.userSettings)}))||{};}catch(e){}var a=s.accent||localStorage.getItem(${JSON.stringify(STORAGE_KEYS.accent)});if(a&&a!=="orange")document.documentElement.setAttribute("data-accent",a);var f=s.font||localStorage.getItem(${JSON.stringify(STORAGE_KEYS.font)});if(f&&f!=="mono")document.documentElement.setAttribute("data-font",f);var fs=s.fontSize;if(fs&&fs!=="normal")document.documentElement.setAttribute("data-font-size",fs);if(s.density==="compact")document.documentElement.setAttribute("data-density","compact");var rm=s.reduceMotion!==undefined?s.reduceMotion:true;if(rm)document.documentElement.setAttribute("data-reduce-motion","true");if(s.readingMode&&s.readingMode!=="none")document.documentElement.setAttribute("data-reading-mode",s.readingMode);var n=s.nightShift||localStorage.getItem(${JSON.stringify(STORAGE_KEYS.nightShift)})==="true";if(n)document.documentElement.setAttribute("data-night-shift","true");}catch(e){}})();`;
 
 const criticalCss = `body{background-color:var(--color-bg,#fdf5eb);color:var(--color-ink,#0a0a0a);}`;
 
 const RootLayout = ({ children }: ChildrenProps): JSX.Element => (
   <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning>
     <head>
-      {/* Pre-paint: theme/accent/font attributes must land before first paint. */}
-      <script id="theme-script" dangerouslySetInnerHTML={{ __html: themeScript }} />
+      {/* Pre-paint: appearance attributes must land before first paint. */}
+      <script id="appearance-script" dangerouslySetInnerHTML={{ __html: appearanceScript }} />
       <style dangerouslySetInnerHTML={{ __html: criticalCss }} />
       {/* Self-hosted fonts: preload the two latin subsets (the only ones the
           first paint needs), everything else streams in on demand. */}
@@ -73,8 +68,6 @@ const RootLayout = ({ children }: ChildrenProps): JSX.Element => (
       </div>
       <ServiceWorkerRegister />
       <SpeculationRules />
-      <WebVitals />
-      <ThemeSync />
       <RouteAnnouncer />
       <Toaster />
       <Suspense fallback={null}>

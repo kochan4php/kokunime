@@ -12,7 +12,7 @@ const rules = JSON.stringify({
   prerender: [{ where: { href_matches: "/anime/*" }, eagerness: "moderate" }],
   prefetch: [
     {
-      where: { href_matches: "/*", not: { href_matches: ["/api/*", "/admin/*", "/_next/*"] } },
+      where: { href_matches: "/*", not: { href_matches: ["/api/*", "/_next/*"] } },
       eagerness: "conservative",
     },
   ],

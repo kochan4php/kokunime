@@ -30,7 +30,7 @@ reasonable window to ship a fix before public disclosure.
 
 In scope:
 
-- authentication/authorization on `/api/admin/*` and `/api/metrics`;
+- authentication/authorization on `/api/admin/*`;
 - SSRF or redirect bypass in scraper/webhook/image handling;
 - XSS, CSP bypass, prototype pollution, or unsafe HTML rendering;
 - cache poisoning, data leakage, or cross-user data exposure;

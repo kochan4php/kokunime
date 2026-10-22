@@ -1,8 +1,8 @@
 "use client";
 
 import SettingsSectionHeader from "@/components/settings/settings-section-header";
-import { ACCENT_PRESETS, AppSettings, ThemeMode } from "@/utils/settings";
-import { TranslationKey, useTranslation } from "@/utils/i18n";
+import { ACCENT_PRESETS, AppSettings } from "@/utils/settings";
+import { useTranslation } from "@/utils/i18n";
 import { JSX } from "react";
 
 interface SettingsAppearanceSectionProps {
@@ -11,12 +11,6 @@ interface SettingsAppearanceSectionProps {
   onUpdate: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   onReset: () => void;
 }
-
-const THEME_OPTIONS: { key: ThemeMode; icon: string; labelKey: TranslationKey }[] = [
-  { key: "light", icon: "☀️", labelKey: "settings.theme_light" },
-  { key: "dark", icon: "🌙", labelKey: "settings.theme_dark" },
-  { key: "system", icon: "🖥️", labelKey: "settings.theme_system" },
-];
 
 const SettingsAppearanceSection = ({
   settings,
@@ -36,34 +30,6 @@ const SettingsAppearanceSection = ({
           desc={t("settings.theme_desc")}
           onReset={onReset}
         />
-
-        {/* Theme mode: explicit light/dark, or follow the device */}
-        <div className="space-y-3 pt-2">
-          <h3 className="font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
-            {t("settings.theme_mode")}
-          </h3>
-          <div className="grid grid-cols-3 gap-3">
-            {THEME_OPTIONS.map((option) => {
-              const active = mounted && settings.theme === option.key;
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onUpdate("theme", option.key)}
-                  className={`flex items-center justify-center gap-2 p-3.5 rounded-sm border-2 font-mono text-xs font-bold transition-all cursor-pointer ${
-                    active
-                      ? "border-accent bg-accent/15 text-ink shadow-[2px_2px_0_0_var(--border)]"
-                      : "border-border bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink"
-                  }`}
-                >
-                  <span aria-hidden>{option.icon}</span>
-                  {t(option.labelKey)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         {/* Accent Color Palette */}
         <div className="space-y-3 pt-2">
@@ -94,7 +60,7 @@ const SettingsAppearanceSection = ({
         </div>
 
         {/* Visual Modifiers */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
           <label className="flex items-center justify-between p-3.5 rounded-sm border-2 border-border bg-surface-solid hover:bg-surface transition-colors cursor-pointer">
             <div>
               <span className="font-display text-xs font-bold text-ink block">🌙 {t("settings.night_shift")}</span>

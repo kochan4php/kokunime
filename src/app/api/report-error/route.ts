@@ -1,6 +1,5 @@
 import { reportError } from "@/lib/error-reporter";
 import { logJson } from "@/lib/logger";
-import { incrementMetric } from "@/lib/metrics";
 import { RATE_LIMIT_WINDOW_MS, RATE_LIMITS } from "@/config/constants";
 import { checkRateLimit, getRateLimitHeaders } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,7 +20,6 @@ const handleCspReport = async (request: NextRequest, ip: string): Promise<NextRe
       "csp-report"?: Record<string, unknown>;
     };
     const report = body["csp-report"];
-    incrementMetric("csp_violation");
     logJson("warn", "csp_violation", {
       directive: report?.["violated-directive"],
       blocked: report?.["blocked-uri"],

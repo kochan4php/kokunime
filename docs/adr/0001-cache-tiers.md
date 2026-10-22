@@ -25,4 +25,5 @@ outage never fails a request that the upstream could serve.
 - Repeat views are memory-fast; cold instances are Redis-fast.
 - Data can be up to one TTL stale; detail pages are invalidated explicitly
   (`/api/admin/revalidate`) when correctness matters.
-- Tier visibility makes cache regressions measurable via `/api/metrics`.
+- Tier visibility makes cache regressions measurable from the `X-Cache-Tier`
+  response headers.

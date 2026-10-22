@@ -103,10 +103,7 @@ const ReportProblem = ({ slug }: { slug: string }): JSX.Element => {
           <span className="font-mono text-xs text-ink-muted">{note.length}/300</span>
         </div>
         {message && (
-          <p
-            role="status"
-            className={`text-sm ${state === "sent" ? "text-ink-muted" : "text-red-700 dark:text-red-300"}`}
-          >
+          <p role="status" className={`text-sm ${state === "sent" ? "text-ink-muted" : "text-red-700"}`}>
             {message}
           </p>
         )}

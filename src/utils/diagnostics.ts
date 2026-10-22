@@ -1,13 +1,13 @@
 import { STORAGE_KEYS } from "./storage-keys";
 
 // Client-only ring buffer of what just happened on this device: errors, web
-// vitals summaries, service-worker events and cache tiers. It powers /status
+// timings, service-worker events and cache tiers. It powers the device
 // ("Diagnostik perangkat ini") and rides along with error reports so support
 // sees context. Everything is scrubbed and capped — never anything a visitor
 // typed, never secrets.
 type DiagnosticType = "error" | "vital" | "sw" | "nav" | "cache";
 
-export interface DiagnosticEntry {
+interface DiagnosticEntry {
   at: number;
   type: DiagnosticType;
   detail: string;

@@ -21,7 +21,7 @@ a 5-minute TTL). Search flows merge both sources:
    (`genre:a,b`, `-exclude`, `aliases` in `src/config/search-aliases.ts`).
 
 Index warm-up happens implicitly while serving listing pages (throttled to
-one re-index signature per 60s) and explicitly via `POST /api/admin/index`.
+one re-index signature per 60s).
 
 ## Consequences
 

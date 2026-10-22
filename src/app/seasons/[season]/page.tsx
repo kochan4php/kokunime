@@ -29,7 +29,6 @@ export async function generateMetadata({
     robots: page > 5 ? { index: false, follow: true } : undefined,
     alternates: {
       canonical: page > 1 ? `/seasons/${season}?page=${page}` : `/seasons/${season}`,
-      types: { "application/rss+xml": `/seasons/${season}/feed.xml` },
     },
     openGraph: {
       title: `Season ${title}`,

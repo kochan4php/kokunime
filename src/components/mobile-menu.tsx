@@ -81,7 +81,7 @@ const MobileMenu = ({ isActive }: MobileMenuProps): JSX.Element => {
       >
         <div className="flex flex-col max-h-[85vh]">
           {/* Header */}
-          <div className="flex items-center justify-between border-b-2 border-border bg-nb-cream px-4 py-3 sm:px-5 shrink-0 dark:bg-surface-muted">
+          <div className="flex items-center justify-between border-b-2 border-border bg-nb-cream px-4 py-3 sm:px-5 shrink-0">
             <div className="flex items-center gap-2">
               <span className="chip">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />

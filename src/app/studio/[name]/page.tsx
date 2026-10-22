@@ -29,7 +29,6 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
     description: `Judul-judul katalog Kokunime yang cocok dengan studio ${studio}, lengkap dengan link download batch subtitle Indonesia.`,
     alternates: {
       canonical,
-      types: { "application/rss+xml": `${canonical}/feed.xml` },
     },
     openGraph: {
       title: `Anime Studio ${studio} · Kokunime`,

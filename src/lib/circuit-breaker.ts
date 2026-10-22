@@ -1,5 +1,3 @@
-import { incrementMetric } from "./metrics";
-
 type CircuitState = "closed" | "open" | "half-open";
 
 const FAILURE_THRESHOLD = 5;
@@ -50,7 +48,6 @@ export function canRequest(key: string, now = Date.now()): boolean {
 export function recordSuccess(key: string): void {
   const entry = breakers.get(key);
   if (!entry) return;
-  if (isOpen(entry)) incrementMetric("circuit_recovered");
   entry.failures = 0;
   entry.cooldownMs = BASE_COOLDOWN_MS;
   entry.probeInFlight = false;
@@ -61,7 +58,6 @@ export function recordFailure(key: string, now = Date.now()): void {
   entry.probeInFlight = false;
   entry.failures += 1;
   if (entry.failures >= FAILURE_THRESHOLD) {
-    if (entry.failures === FAILURE_THRESHOLD) incrementMetric("circuit_open");
     entry.openedAt = now;
     entry.cooldownMs = Math.min(entry.cooldownMs * 2, MAX_COOLDOWN_MS);
   }

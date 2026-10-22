@@ -302,21 +302,6 @@ export async function GET(request: NextRequest): Promise<NextResponse | Response
           },
         },
       },
-      "/api/metrics": {
-        get: {
-          summary: "Prometheus-style metrics (token-gated)",
-          description:
-            "Counters and histograms in text/plain format. Requires Authorization: Bearer <METRICS_TOKEN> when the token is configured.",
-          responses: {
-            "200": {
-              description: "Plain-text metrics dump",
-            },
-            "401": {
-              description: "Missing or invalid token",
-            },
-          },
-        },
-      },
       "/api/admin/revalidate": {
         post: {
           summary: "Invalidate cached pages (admin, token-gated)",
@@ -414,18 +399,6 @@ export async function GET(request: NextRequest): Promise<NextResponse | Response
           summary: "Trending titles",
           description: "Most viewed titles over the last few days, hydrated from the local index.",
           responses: { "200": { description: "Trending list" }, "304": { description: "Not modified" } },
-        },
-      },
-      "/api/admin/index": {
-        get: {
-          summary: "Search index status (admin)",
-          description: "Requires a Bearer ADMIN_TOKEN or METRICS_TOKEN; 404 without one configured.",
-          responses: { "200": { description: "Index size + Redis status" } },
-        },
-        post: {
-          summary: "Warm up the search index (admin)",
-          description: 'Crawls newest listing pages + top genres. Body: `{ "pages": 5, "genres": 6 }`.',
-          responses: { "200": { description: "Indexed count" } },
         },
       },
     },

@@ -16,7 +16,6 @@ const { GET: genreGet } = await import("@/app/api/genres/[genre]/route");
 const { GET: suggestGet } = await import("@/app/api/suggest/route");
 const { GET: searchIndexGet } = await import("@/app/api/search-index/route");
 const { GET: trendingGet } = await import("@/app/api/trending/route");
-const { GET: statusGet } = await import("@/app/api/status/route");
 const { encodeCursor, decodeCursor } = await import("@/lib/api-pagination");
 
 const fakeDetail = {
@@ -122,7 +121,7 @@ describe("GET /api/genres/[genre] (contract)", () => {
   });
 });
 
-describe("GET /api/suggest + /api/trending + /api/status (contract)", () => {
+describe("GET /api/suggest + /api/trending (contract)", () => {
   it("suggest returns the { query, total, items } envelope with ETag", async () => {
     const res = await suggestGet(new NextRequest("http://localhost/api/suggest?q=naruto"));
     expect(res.status).toBe(200);
@@ -159,15 +158,5 @@ describe("GET /api/suggest + /api/trending + /api/status (contract)", () => {
     const json = await res.json();
     expect(typeof json.total).toBe("number");
     expect(Array.isArray(json.items)).toBe(true);
-  });
-
-  it("status always exposes the ops contract", async () => {
-    const res = await statusGet();
-    expect([200, 503]).toContain(res.status);
-    const json = await res.json();
-    expect(["ok", "degraded"]).toContain(json.status);
-    expect(typeof json.uptime_seconds).toBe("number");
-    expect(json.upstream).toHaveProperty("circuit");
-    expect(["disabled", "connected", "error"]).toContain(json.redis);
   });
 });

@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cachedWithMeta } from "@/services/cache";
-import { getMetrics, resetMetrics } from "@/lib/metrics";
 
 describe("cachedWithMeta", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-20T00:00:00.000Z"));
-    resetMetrics();
   });
 
   afterEach(() => {
@@ -62,15 +60,5 @@ describe("cachedWithMeta", () => {
     expect(result.tier).toBe("fallback");
     expect(result.value).toBe("fallback");
     expect(result.fetchedAt).toBe(0);
-  });
-
-  it("counts cache tiers in metrics", async () => {
-    const fn = vi.fn().mockResolvedValue(1);
-    await cachedWithMeta("k5", 60, fn, 0);
-    await cachedWithMeta("k5", 60, fn, 0);
-
-    const counters = getMetrics();
-    expect(counters.cache_miss).toBe(1);
-    expect(counters.cache_hit_memory).toBe(1);
   });
 });

@@ -65,10 +65,9 @@ penyajian data stale alih-alih error bila memungkinkan.
 
 ## Observability
 
-Log JSONL (`logJson`) dengan redaksi token, slow-request ring buffer
-(`/api/admin/slow`), metrik p50/p95 (`/api/metrics`), rollup uptime harian
-(`/status`, `/api/admin/uptime`), alert webhook opsional
-(`scripts/alert.mjs`).
+Log JSONL (`logJson`) dengan redaksi token, `/api/health` untuk diagnosis
+upstream + circuit breaker, `/api/ready` untuk kesiapan, dan alert webhook
+opsional (`scripts/alert.mjs`).
 
 ## Deploy & rilis
 

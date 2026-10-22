@@ -11,31 +11,14 @@ import { exportAllAppData, importAllAppData } from "@/utils/backup";
 
 describe("settings utility", () => {
   let store: Record<string, string> = {};
-  let osDark = false;
   const mockRoot = {
     setAttribute: vi.fn(),
     removeAttribute: vi.fn(),
   };
-  // theme-color meta pair the browser chrome uses (media-scoped).
-  const makeMeta = (initial: string) => {
-    const state = { media: initial };
-    return {
-      state,
-      dataset: {} as Record<string, string>,
-      getAttribute: (name: string) => (name === "media" ? state.media : null),
-      setAttribute: (name: string, value: string) => {
-        if (name === "media") state.media = value;
-      },
-    };
-  };
-  let darkMeta = makeMeta("(prefers-color-scheme: dark)");
-  let lightMeta = makeMeta("(prefers-color-scheme: light)");
 
   beforeEach(() => {
     store = {};
-    osDark = false;
-    darkMeta = makeMeta("(prefers-color-scheme: dark)");
-    lightMeta = makeMeta("(prefers-color-scheme: light)");
+    vi.clearAllMocks();
     const mockStorage = {
       getItem: (key: string) => store[key] ?? null,
       setItem: (key: string, val: string) => {
@@ -55,16 +38,8 @@ describe("settings utility", () => {
       dispatchEvent: vi.fn(),
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-      matchMedia: () => ({
-        matches: osDark,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }),
     });
-    vi.stubGlobal("document", {
-      documentElement: mockRoot,
-      querySelectorAll: () => [darkMeta, lightMeta],
-    });
+    vi.stubGlobal("document", { documentElement: mockRoot });
   });
 
   it("returns default settings when storage is empty", () => {
@@ -83,7 +58,7 @@ describe("settings utility", () => {
     };
     saveSettings(custom);
     const retrieved = getStoredSettings();
-    expect(retrieved.language).toBe("en");
+    expect(retrieved.language).toBe("id");
     expect(retrieved.accent).toBe("cyan");
     expect(retrieved.font).toBe("sans");
     expect(retrieved.downloadLayout).toBe("matrix");
@@ -106,24 +81,12 @@ describe("settings utility", () => {
     expect(mockRoot.setAttribute).toHaveBeenCalledWith("data-reading-mode", "sepia");
   });
 
-  it("resolves the theme and pins the browser chrome to it", () => {
-    applySettingsToDom({ ...DEFAULT_SETTINGS, theme: "dark" });
-    expect(mockRoot.setAttribute).toHaveBeenCalledWith("data-theme", "dark");
-    expect(darkMeta.state.media).toBe("all");
-    expect(lightMeta.state.media).toBe("not all");
+  it("removes an obsolete dark-theme preference and keeps the document light", () => {
+    store.kokunime_user_settings = JSON.stringify({ ...DEFAULT_SETTINGS, theme: "dark" });
 
-    // Explicit light beats an OS that prefers dark.
-    osDark = true;
-    applySettingsToDom({ ...DEFAULT_SETTINGS, theme: "light" });
+    expect(getStoredSettings()).not.toHaveProperty("theme");
+    applySettingsToDom(DEFAULT_SETTINGS);
     expect(mockRoot.removeAttribute).toHaveBeenCalledWith("data-theme");
-    expect(darkMeta.state.media).toBe("not all");
-    expect(lightMeta.state.media).toBe("all");
-
-    // System follows the OS.
-    applySettingsToDom({ ...DEFAULT_SETTINGS, theme: "system" });
-    expect(mockRoot.setAttribute).toHaveBeenCalledWith("data-theme", "dark");
-    expect(darkMeta.state.media).toBe("(prefers-color-scheme: dark)");
-    expect(lightMeta.state.media).toBe("(prefers-color-scheme: light)");
   });
 
   it("calculates storage breakdown accurately", () => {
@@ -194,6 +157,7 @@ describe("settings utility", () => {
 
   it("merges only validated settings from untrusted input", () => {
     const applied = mergeSettings({
+      theme: "dark",
       accent: "violet",
       weeklyGoal: 250,
       nightShift: "yes",
@@ -203,6 +167,7 @@ describe("settings utility", () => {
     expect(applied).toBe(true);
     const stored = getStoredSettings();
     expect(stored.accent).toBe("violet");
+    expect(stored).not.toHaveProperty("theme");
     expect(stored.weeklyGoal).toBe(99);
     expect(stored.nightShift).toBe(false);
     expect(stored.font).toBe(DEFAULT_SETTINGS.font);

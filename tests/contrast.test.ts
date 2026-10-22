@@ -19,7 +19,7 @@ const parseDeclarations = (block: string, prefix: string): Tokens => {
   return tokens;
 };
 
-// var() indirection resolves against the same theme (e.g. --color-ink → --ink).
+// var() indirection resolves against the same palette (e.g. --color-ink → --ink).
 const resolve = (tokens: Tokens, value: string | undefined): string | null => {
   if (!value) return null;
   const reference = /^var\((--[\w-]+)\)$/.exec(value);
@@ -44,17 +44,6 @@ const accentVariants = [...css.matchAll(/:root\[data-accent="([^"]+)"\]\s*\{([^}
   name: match[1] ?? "?",
   overrides: parseDeclarations(match[2] ?? "", "--"),
 }));
-
-// Dark theme: the base block inherits the light tokens and overrides colours,
-// so every pair below is checked against the merged result.
-const darkBlock = /:root\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-const dark: Tokens = { ...light, ...parseDeclarations(darkBlock, "--") };
-const darkAccentVariants = [...css.matchAll(/:root\[data-theme="dark"\]\[data-accent="([^"]+)"\]\s*\{([^}]*)\}/g)].map(
-  (match) => ({
-    name: match[1] ?? "?",
-    overrides: parseDeclarations(match[2] ?? "", "--"),
-  }),
-);
 
 const relativeLuminance = (hex: string): number => {
   const value = hex.replace("#", "");
@@ -111,6 +100,7 @@ describe("token contrast (light theme)", () => {
     expect(light["--nb-yellow"]).toBeTruthy();
     expect(Object.keys(light).length).toBeGreaterThan(15);
     expect(accentVariants.length).toBeGreaterThanOrEqual(3);
+    expect(css).not.toMatch(/data-theme\s*=\s*["'](?:dark|oled)["']/i);
   });
 
   it.each(TEXT_PAIRS)("text %s on %s meets AA (4.5:1)", (foreground, background) => {
@@ -131,50 +121,6 @@ describe("token contrast (light theme)", () => {
     expect(contrast(tokens, "--accent-ink", "--accent") ?? 0).toBeGreaterThanOrEqual(4.5);
     // Hover fills use the light tint (--accent-2); --accent-strong is only
     // ever painted behind non-text decoration (scrollbar thumb).
-    expect(contrast(tokens, "--accent-ink", "--accent-2") ?? 0).toBeGreaterThanOrEqual(4.5);
-  });
-});
-
-describe("token contrast (dark theme)", () => {
-  it("parses a dark palette that overrides every colour surface", () => {
-    const darkTokens = parseDeclarations(darkBlock, "--");
-    for (const token of [
-      "--bg",
-      "--surface",
-      "--surface-solid",
-      "--surface-muted",
-      "--border",
-      "--ink",
-      "--ink-muted",
-      "--accent",
-      "--accent-text",
-      "--accent-2",
-    ]) {
-      expect(darkTokens[token], `${token} missing from :root[data-theme="dark"]`).toBeTruthy();
-    }
-    // Every accent must get a dark tuning, or text on dark paper silently fails.
-    expect(darkAccentVariants.map((variant) => variant.name).sort()).toEqual(
-      accentVariants.map((variant) => variant.name).sort(),
-    );
-  });
-
-  it.each(TEXT_PAIRS)("text %s on %s meets AA (4.5:1)", (foreground, background) => {
-    const ratio = contrast(dark, foreground, background);
-    expect(ratio, `${foreground} on ${background} (dark) — token missing?`).not.toBeNull();
-    expect(ratio ?? 0).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it.each(UI_PAIRS)("edge %s on %s meets 3:1", (foreground, background) => {
-    const ratio = contrast(dark, foreground, background);
-    expect(ratio ?? 0).toBeGreaterThanOrEqual(3);
-  });
-
-  it.each(darkAccentVariants.map((variant) => variant.name))("dark accent %s keeps text legible", (name) => {
-    const variant = darkAccentVariants.find((entry) => entry.name === name);
-    const tokens = { ...dark, ...variant?.overrides };
-    expect(contrast(tokens, "--accent-text", "--surface") ?? 0).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(tokens, "--accent-text", "--bg") ?? 0).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(tokens, "--accent-ink", "--accent") ?? 0).toBeGreaterThanOrEqual(4.5);
     expect(contrast(tokens, "--accent-ink", "--accent-2") ?? 0).toBeGreaterThanOrEqual(4.5);
   });
 });

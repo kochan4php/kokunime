@@ -27,21 +27,14 @@
     "audit:client": "node scripts/find-client-unnecessary.mjs",
     "loadtest": "node scripts/load-test.mjs",
     "e2e": "node scripts/e2e-smoke.mjs",
-    "visual:smoke": "node scripts/visual-smoke.mjs",
-    "a11y:targets": "node scripts/touch-targets.mjs",
     "offline:smoke": "node scripts/offline-smoke.mjs",
-    "perf:budget": "node scripts/perf-budget.mjs",
-    "css:report": "node scripts/css-usage-report.mjs",
     "verify": "pnpm format:check && pnpm lint && pnpm test && pnpm build && node scripts/no-third-party.mjs && node scripts/deps-allowlist.mjs && pnpm bundle:budget && pnpm size:budget && node scripts/find-unused-exports.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "links:check": "node scripts/check-link-health.mjs",
     "audit:meta": "node scripts/audit-meta.mjs",
     "prepare": "husky",
     "check:third-party": "node scripts/no-third-party.mjs",
-    "check:deps": "node scripts/deps-allowlist.mjs",
-    "a11y:v2": "node scripts/a11y-v2.mjs",
-    "seo:v3": "node scripts/seo-v3.mjs",
-    "ux:v2": "node scripts/ux-v2.mjs"
+    "check:deps": "node scripts/deps-allowlist.mjs"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

@@ -21,7 +21,7 @@ const PALETTE_ACTIONS: PaletteAction[] = [
   { id: "stats", label: "Statistik saya", hint: "Rekap lokal perangkat", href: "/stats" },
   { id: "wrapped", label: "Wrapped tahunan", hint: "Perjalanan nonton setahun", href: "/wrapped" },
   { id: "compare", label: "Komparasi anime", hint: "Adu dua judul", href: "/compare" },
-  { id: "roulette", label: "Roulette anime", hint: "Pilih acak untuk ditonton", href: "/roulette" },
+  { id: "random", label: "Anime acak", hint: "Buka satu judul acak", href: "/api/random" },
   { id: "settings", label: "Pengaturan & tema", hint: "Aksen, font, data", href: "/settings" },
   { id: "api", label: "Dokumentasi API", hint: "Endpoint JSON publik", href: "/api" },
   { id: "copy-url", label: "Salin tautan halaman", hint: "URL halaman ini ke papan klip", href: "", kind: "copy-url" },

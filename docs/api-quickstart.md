@@ -1,7 +1,6 @@
 # 🚀 API Quickstart
 
-Base URL: `https://<host>` (docs interaktif + live tester: halaman `/api`;
-spesifikasi mesin: `/api/openapi.json`).
+Base URL: `https://<host>` (spesifikasi mesin: `/api/openapi.json`).
 
 Semua respons JSON kecuali disebut lain. Error memakai RFC 9457
 (`application/problem+json`):
@@ -28,8 +27,8 @@ curl "https://<host>/api/search?q=naruto"
 curl "https://<host>/api/suggest?q=nar"   # autocomplete, butuh ≥2 karakter
 ```
 
-`suggest` bisa dimatikan operator via feature flag (`/api/admin/flags`) dan
-akan menjawab daftar kosong — perlakukan sebagai "tidak ada saran".
+`suggest` menjawab daftar kosong saat indeks lokal belum siap — perlakukan
+sebagai "tidak ada saran", bukan error.
 
 ## 2. Detail, episode, link download
 
@@ -50,25 +49,13 @@ curl "https://<host>/api/random"
 curl "https://<host>/api/trending"
 ```
 
-## 4. GraphQL (pengganti resmi `/api/anime/bulk`)
+## 4. Bulk
 
-```bash
-curl -X POST "https://<host>/api/graphql" \
-  -H "content-type: application/json" \
-  -d '{"query":"{ anime(slug: \"one-piece\") { title score image } }"}'
-```
+`GET /api/anime/bulk?slugs=one-piece,naruto` adalah bentuk yang disarankan
+(cacheable + conditional GET). `POST /api/anime/bulk` masih hidup sampai
+16 Apr 2027 dan membalas header `Deprecation`/`Sunset`.
 
-Query yang didukung: `anime(slug: "<slug>") { title score image … }` dan
-`genres`. Field di luar record detail akan diabaikan. APQ (Automatic
-Persisted Queries) didukung: kirim `{ "extensions": { "persistedQuery": {
-"sha256Hash": "…" } } }` untuk query yang sudah pernah dikirim.
-
-## 5. Bulk (deprecated — tetap hidup sampai 16 Apr 2027)
-
-`POST /api/anime/bulk` membalas header `Deprecation`, `Sunset`, dan
-`Link: <…/api/graphql>; rel="successor-version"`. Migrasikan ke GraphQL.
-
-## 6. Laporan data
+## 5. Laporan data
 
 Kirim laporan tanpa URL bebas. `kind`: `dead_link`, `missing_episode`, atau
 `metadata`; `note` opsional (maks. 300 karakter, tanpa tautan). Endpoint
@@ -81,20 +68,18 @@ curl -X POST "https://<host>/api/report" \
   -d '{"slug":"one-piece","kind":"dead_link","note":"server 720p tidak bisa dibuka"}'
 ```
 
-## 7. Endpoint ops (tanpa auth)
+## 6. Endpoint ops (tanpa auth)
 
 | Endpoint | Isi |
 | --- | --- |
 | `/api/live` | Liveness ringan (container kesehatan). |
 | `/api/ready` | Kesiapan + dependensi (Redis/upstream) ringkas. |
 | `/api/health` | Health upstream + circuit + metrik scraper. |
-| `/api/status` | Snapshot operasional (memori, event loop, uptime, Redis) — 503 saat degraded. |
-| `/api/badge.svg` | Badge status untuk README. |
+| `/api/badge.svg` | Badge kesehatan untuk README. |
 
-Endpoint admin (`/api/admin/*`, `/api/metrics`) butuh
+Endpoint admin (`/api/admin/revalidate`, `/api/admin/reports`) butuh
 `Authorization: Bearer <ADMIN_TOKEN|METRICS_TOKEN>`; tanpa token terkonfigurasi
-mereka membalas 404. Halaman `/status` menampilkan uptime publik 14 hari dan
-ringkasan Web Vitals in-memory (sampel 20% sesi, sejak proses start).
+mereka membalas 404.
 
 ## Etika pemakaian
 

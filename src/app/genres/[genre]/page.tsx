@@ -30,7 +30,6 @@ export async function generateMetadata({
     robots: page > 5 ? { index: false, follow: true } : undefined,
     alternates: {
       canonical: page > 1 ? `/genres/${genre}?page=${page}` : `/genres/${genre}`,
-      types: { "application/rss+xml": `/genres/${genre}/feed.xml` },
     },
     openGraph: {
       title: `Genre ${title}`,

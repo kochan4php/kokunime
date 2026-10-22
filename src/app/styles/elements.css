@@ -41,8 +41,7 @@
   .btn-primary:hover {
     transform: translate(-2px, -2px);
     box-shadow: var(--shadow-hard-lg);
-    /* The light tint, not --accent-strong: the dark presets would put
-       near-black label text on a dark fill (contrast < 4.5:1). */
+    /* Keep near-black labels legible on the brighter hover tint. */
     background: var(--accent-2);
   }
 

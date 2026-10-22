@@ -59,12 +59,7 @@ export const DICTIONARY_ID = {
 
   // Theme & Appearance
   "settings.theme_title": "Tampilan & Warna Aksen",
-  "settings.theme_desc": "Mode terang/gelap, palet warna aksen, efek gerak, dan kenyamanan mata.",
-
-  "settings.theme_mode": "Mode Tema",
-  "settings.theme_light": "Terang",
-  "settings.theme_dark": "Gelap",
-  "settings.theme_system": "Ikuti Perangkat",
+  "settings.theme_desc": "Palet warna aksen, efek gerak, dan kenyamanan mata.",
 
   "settings.accent_palette": "Palet Warna Aksen Utama",
   "settings.night_shift": "Night Shift",

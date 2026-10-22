@@ -32,7 +32,6 @@ export async function generateMetadata({ params }: { params: Promise<{ year: str
     alternates: {
       canonical,
       languages: { "id-ID": canonical },
-      types: { "application/rss+xml": `/years/${year}/feed.xml` },
     },
     openGraph: {
       title: `Anime Tahun ${year} · Kokunime`,

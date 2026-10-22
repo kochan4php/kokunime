@@ -13,8 +13,3 @@
 @utility container {
   margin-inline: auto;
 }
-
-/* Theme-aware dark: variant. The theme is chosen by the visitor (or their OS)
-   and lands on <html> as data-theme="dark" before first paint, so `dark:` never
-   follows the OS on its own. */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

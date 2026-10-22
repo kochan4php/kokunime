@@ -23,7 +23,6 @@ export const STORAGE_KEYS = {
   watchQueue: "kokunime_watch_queue",
   episodeLog: "kokunime_episode_log",
   folderOrder: "kokunime_folder_order",
-  rouletteHistory: "kokunime_roulette_history",
   firstVisitTips: "kokunime_first_visit_tips",
   paletteHistory: "kokunime_palette_history",
   adminToken: "kokunime_admin_token",

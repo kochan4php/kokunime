@@ -17,7 +17,6 @@ const routes = [
   { path: "/api/live", status: 200, contains: '"ok"' },
   { path: "/api/health", status: 200 },
   { path: "/api/genres", status: 200, contains: '"genres"' },
-  { path: "/api/mock", status: 200 },
 ];
 
 async function checkRoute({ path, status, contains }) {

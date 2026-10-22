@@ -22,8 +22,8 @@ const get = async (path) => {
   }
 };
 
-// 1) Liveness + status snapshot must answer 200.
-for (const path of ["/api/live", "/api/status"]) {
+// 1) Liveness + readiness must answer 200.
+for (const path of ["/api/live", "/api/ready"]) {
   const res = await get(path);
   if (!res) continue;
   if (res.status !== 200) problems.push(`${path}: HTTP ${res.status}`);

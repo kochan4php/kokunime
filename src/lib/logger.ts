@@ -1,6 +1,5 @@
 import { appendFileSync, existsSync, renameSync, rmSync, statSync } from "node:fs";
 import { currentRequestId } from "./request-context";
-import { recordSlowRequest, SLOW_REQUEST_MS } from "./slow-log";
 
 type LogLevel = "debug" | "info" | "warn" | "error";
 
@@ -65,19 +64,6 @@ export function logJson(level: LogLevel, msg: string, fields?: Record<string, un
   // log line — including scraper/cache logs — without signature changes.
   const requestId = currentRequestId();
   if (requestId !== undefined && merged.requestId === undefined) merged.requestId = requestId;
-
-  // Slow-path capture: any event that reports duration_ms over the threshold
-  // lands in the /api/admin/slow ring buffer.
-  const durationMs = merged.duration_ms;
-  if (typeof durationMs === "number" && durationMs >= SLOW_REQUEST_MS) {
-    recordSlowRequest({
-      at: new Date().toISOString(),
-      event: msg,
-      durationMs,
-      requestId: typeof merged.requestId === "string" ? merged.requestId : undefined,
-      path: typeof merged.path === "string" ? merged.path : undefined,
-    });
-  }
 
   writeLine(JSON.stringify({ ts: new Date().toISOString(), level, msg, ...merged }), level);
 }

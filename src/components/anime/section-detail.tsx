@@ -13,13 +13,11 @@ import { JSX } from "react";
 
 import BookmarkButton from "./bookmark-button";
 import ShareButton from "./share-button";
-import PrintQrCard from "./print-qr-card";
 import AnimeTagsEditor from "@/components/anime-tags-editor";
 import DataProvenance from "./data-provenance";
 import ReportProblem from "./report-problem";
 import { parseTotalEpisodes } from "@/utils/progress";
 import { getAnimeLinkHealth } from "@/lib/link-health";
-import { SITE_URL } from "@/lib/site";
 import type { CacheTier } from "@/services/cache";
 
 // Link health is read-only here: an admin/cron run writes the snapshot, and a
@@ -79,7 +77,6 @@ const SectionDetail = ({
     </div>
     <DownloadWithHealth anime={anime} slug={slug} />
     <ReportProblem slug={slug} />
-    <PrintQrCard url={`${SITE_URL}/anime/${slug}`} />
     <NewSeriesSection slug={slug} />
 
     {/* Mobile-only sticky CTA: the download action is the core task — keep it

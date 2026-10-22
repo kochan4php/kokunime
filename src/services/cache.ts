@@ -1,8 +1,5 @@
 import { CACHE_TTL_SECONDS } from "@/config/constants";
-import { incrementMetric, observeHistogram } from "@/lib/metrics";
 import { onCacheInvalidate, publishCacheInvalidate, redisGet, redisSet } from "@/lib/redis";
-import { currentRequestId } from "@/lib/request-context";
-import { recordSlowRequest, SLOW_REQUEST_MS } from "@/lib/slow-log";
 import { unstable_cache } from "next/cache";
 
 // When the upstream catalog was last actually fetched (any key, any tier).
@@ -13,25 +10,9 @@ let lastUpstreamFetchAt = 0;
 export const getLastUpstreamFetchAt = (): number => lastUpstreamFetchAt;
 
 const timed = async <T>(fn: () => Promise<T>): Promise<T> => {
-  const startedAt = Date.now();
-  try {
-    const value = await fn();
-    lastUpstreamFetchAt = Date.now();
-    return value;
-  } finally {
-    const durationMs = Date.now() - startedAt;
-    observeHistogram("cache_compute_duration_ms", durationMs);
-    // The upstream fetch dominates slow requests; the ring buffer gets the
-    // request-id from the handler context when present.
-    if (durationMs >= SLOW_REQUEST_MS) {
-      recordSlowRequest({
-        at: new Date().toISOString(),
-        event: "cache_compute",
-        durationMs,
-        requestId: currentRequestId(),
-      });
-    }
-  }
+  const value = await fn();
+  lastUpstreamFetchAt = Date.now();
+  return value;
 };
 
 // Values live in src/config/constants.ts; re-exported under the old name so
@@ -39,7 +20,6 @@ const timed = async <T>(fn: () => Promise<T>): Promise<T> => {
 export const TTL = CACHE_TTL_SECONDS;
 
 // Which cache path served a value — surfaced as X-Cache headers by API routes
-// and counted in /api/metrics.
 export type CacheTier = "memory" | "redis" | "next" | "miss" | "stale" | "fallback";
 
 interface CachedResult<T> {
@@ -49,15 +29,6 @@ interface CachedResult<T> {
   // fallback, or a shared value written before this metadata existed).
   fetchedAt: number;
 }
-
-const TIER_EVENT: Record<CacheTier, string> = {
-  memory: "cache_hit_memory",
-  redis: "cache_hit_redis",
-  next: "cache_hit_next",
-  miss: "cache_miss",
-  stale: "cache_stale",
-  fallback: "cache_fallback",
-};
 
 export const xCacheHeaders = (tier: CacheTier): Record<string, string> => ({
   "X-Cache": tier === "memory" || tier === "redis" || tier === "next" ? "HIT" : tier.toUpperCase(),
@@ -179,7 +150,6 @@ export const cachedWithMeta = async <T>(
   // 1. Tier 1: Check In-Memory L1 RAM Cache (0.1ms)
   const memCached = getFromMemoryCache<T>(key);
   if (memCached !== null) {
-    incrementMetric(TIER_EVENT.memory);
     return { value: memCached.value, tier: "memory", fetchedAt: memCached.fetchedAt };
   }
 
@@ -256,14 +226,9 @@ export const cachedWithMeta = async <T>(
     }
   })();
 
-  const tracked = work
-    .then((result) => {
-      incrementMetric(TIER_EVENT[result.tier]);
-      return result;
-    })
-    .finally(() => {
-      inFlight.delete(key);
-    });
+  const tracked = work.finally(() => {
+    inFlight.delete(key);
+  });
 
   inFlight.set(key, tracked as Promise<CachedResult<unknown>>);
   return tracked;

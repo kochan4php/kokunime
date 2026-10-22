@@ -11,13 +11,12 @@ log `env_validation` — tidak pernah mencrash server.
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Produksi | — | Origin publik (canonical, sitemap, IndexNow, OG). Harus URL http(s) absolut. Build-time. |
 | `NEXT_PUBLIC_BUILD_ID` | Tidak | `dev` | Versi aset build untuk invalidasi cache Service Worker. |
-| `METRICS_TOKEN` | Tidak | — | Bearer token `/api/metrics`. Kosong → 404. |
+| `METRICS_TOKEN` | Tidak | — | Bearer token fallback untuk `/api/admin/*`. |
 | `ADMIN_TOKEN` | Tidak | — | Bearer token `/api/admin/*`. Fallback ke `METRICS_TOKEN`. |
 | `ADMIN_ALLOWLIST` | Tidak | — (semua IP) | Daftar IP dipisah koma yang boleh memanggil `/api/admin/*`. |
-| `REDIS_URL` | Tidak | — | Cache bersama, pub/sub invalidasi, rate-limit, counter uptime, feature flags. Harus `redis://` / `rediss://`. |
-| `ERROR_WEBHOOK_URL` | Tidak | — | Webhook Discord untuk error server/client + alert Web Vitals. |
+| `REDIS_URL` | Tidak | — | Cache bersama, pub/sub invalidasi, rate-limit, search index, dan trending. Harus `redis://` / `rediss://`. |
+| `ERROR_WEBHOOK_URL` | Tidak | — | Webhook Discord untuk error server/client. |
 | `ERROR_REPORT_SAMPLE` | Tidak | `1` | Fraksi 0..1 laporan error client yang diteruskan. |
-| `SLOW_REQUEST_MS` | Tidak | `1000` | Ambang log slow-request + ring buffer `/api/admin/slow`. |
 | `LOG_LEVEL` | Tidak | `info` | `debug` \| `info` \| `warn` \| `error`. |
 | `LOG_FILE` | Tidak | — | Sink file JSONL opsional (server non-serverless). |
 | `LOG_MAX_BYTES` | Tidak | `5242880` | Ambang rotasi file log (simpan `.1`–`.3`). |

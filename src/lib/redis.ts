@@ -1,4 +1,3 @@
-import { incrementMetric } from "./metrics";
 import { decodeCacheValue, encodeCacheValue } from "./cache-codec";
 import { createClient } from "redis";
 
@@ -26,7 +25,7 @@ let client: RedisClient | null = null;
 let connectPromise: Promise<RedisClient | null> | null = null;
 let lastFailureAt = 0;
 
-export const isRedisConfigured = (): boolean => Boolean(process.env.REDIS_URL?.trim());
+const isRedisConfigured = (): boolean => Boolean(process.env.REDIS_URL?.trim());
 
 export async function getRedis(): Promise<RedisClient | null> {
   const url = process.env.REDIS_URL?.trim();
@@ -126,21 +125,6 @@ export async function redisRateLimit(key: string, windowMs: number): Promise<num
   }
 }
 
-// Read a counter written by redisRateLimit (same key namespace). Used by the
-// uptime rollup, which bumps daily probe/failure counters and reads them back.
-export async function redisCounterValue(key: string): Promise<number | null> {
-  const c = await getRedis();
-  if (!c) return null;
-  try {
-    const raw = await c.get(`${KEY_PREFIX}ratelimit:${key}`);
-    if (!raw) return null;
-    const value = Number(raw);
-    return Number.isFinite(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function redisHealth(): Promise<"disabled" | "connected" | "error"> {
   if (!isRedisConfigured()) return "disabled";
   const c = await getRedis();
@@ -169,7 +153,6 @@ const handleInvalidateMessage = (message: string): void => {
   try {
     const parsed = JSON.parse(message) as { o?: string; k?: string };
     if (!parsed.o || parsed.o === INSTANCE_ID) return;
-    incrementMetric("cache_invalidate_received");
     invalidateHandler?.(parsed.k === "*" ? null : (parsed.k ?? null));
   } catch {}
 };
@@ -209,6 +192,5 @@ export const publishCacheInvalidate = async (key?: string): Promise<void> => {
   void ensureSubscriber();
   try {
     await c.publish(INVALIDATE_CHANNEL, JSON.stringify({ o: INSTANCE_ID, k: key ?? "*" }));
-    incrementMetric("cache_invalidate_published");
   } catch {}
 };

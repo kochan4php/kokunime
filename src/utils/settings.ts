@@ -9,13 +9,11 @@ export type FontFamily = "sans" | "mono" | "serif";
 export type FontSize = "compact" | "normal" | "large";
 export type CardDensity = "comfortable" | "compact";
 export type ReadingMode = "none" | "sepia" | "high-contrast";
-export type ThemeMode = "light" | "dark" | "system";
 type DefaultViewMode = "grid" | "list";
 type DownloadLayoutMode = "cards" | "matrix";
 
 export interface AppSettings {
   language: AppLanguage;
-  theme: ThemeMode;
   accent: AccentColor;
   font: FontFamily;
   fontSize: FontSize;
@@ -34,7 +32,6 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: "id",
-  theme: "system",
   accent: "orange",
   font: "mono",
   fontSize: "normal",
@@ -71,12 +68,11 @@ export const getStoredSettings = (): AppSettings => {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) {
-      const legacyLang = localStorage.getItem(STORAGE_KEYS.lang) as AppLanguage;
       const legacyAccent = localStorage.getItem(STORAGE_KEYS.accent) as AccentColor;
       const legacyFont = localStorage.getItem(STORAGE_KEYS.font) as FontFamily;
       const legacyNightShift = localStorage.getItem(STORAGE_KEYS.nightShift) === "true";
 
-      const legacyFingerprint = `legacy:${legacyLang}_${legacyAccent}_${legacyFont}_${legacyNightShift}`;
+      const legacyFingerprint = `legacy:${legacyAccent}_${legacyFont}_${legacyNightShift}`;
       if (cachedSettingsRaw === legacyFingerprint) {
         return cachedSettingsObject;
       }
@@ -84,7 +80,6 @@ export const getStoredSettings = (): AppSettings => {
       cachedSettingsRaw = legacyFingerprint;
       cachedSettingsObject = {
         ...DEFAULT_SETTINGS,
-        language: legacyLang === "en" ? "en" : "id",
         accent: legacyAccent || DEFAULT_SETTINGS.accent,
         font: legacyFont || DEFAULT_SETTINGS.font,
         nightShift: legacyNightShift,
@@ -97,72 +92,27 @@ export const getStoredSettings = (): AppSettings => {
     }
 
     cachedSettingsRaw = raw;
-    cachedSettingsObject = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    // Language is fixed to Indonesian; stale "en" values from older builds are
+    // normalised on read so the stored object and the DOM never disagree.
+    const stored = JSON.parse(raw) as Record<string, unknown>;
+    delete stored.theme;
+    cachedSettingsObject = { ...DEFAULT_SETTINGS, ...stored, language: "id" } as AppSettings;
     return cachedSettingsObject;
   } catch {
     return DEFAULT_SETTINGS;
   }
 };
 
-const darkQuery = (): MediaQueryList | null =>
-  typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-color-scheme: dark)")
-    : null;
-
-// Browser chrome (mobile status bar) follows the resolved theme, not the OS,
-// once the visitor has picked a theme explicitly. Roles are marked once: the
-// live media string is rewritten on every call, so it can no longer say which
-// meta is the dark one.
-const syncThemeColorMeta = (mode: ThemeMode, dark: boolean): void => {
-  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    let role = meta.dataset.themeRole;
-    if (!role) {
-      const media = meta.getAttribute("media") ?? "";
-      if (media.includes("dark")) role = "dark";
-      else if (media.includes("light")) role = "light";
-      else continue; // single un-scoped theme-color meta: the browser decides
-      meta.dataset.themeRole = role;
-    }
-    if (mode === "system") {
-      meta.setAttribute("media", role === "dark" ? "(prefers-color-scheme: dark)" : "(prefers-color-scheme: light)");
-    } else {
-      meta.setAttribute("media", (role === "dark") === dark ? "all" : "not all");
-    }
-  }
-};
-
-let themeMediaBound = false;
-
-// "system" follows the OS live; an explicit choice always wins.
-export const applyTheme = (mode: ThemeMode): void => {
-  if (typeof window === "undefined") return;
-  const dark = mode === "dark" || (mode === "system" && (darkQuery()?.matches ?? false));
-  const root = document.documentElement;
-  if (dark) root.setAttribute("data-theme", "dark");
-  else root.removeAttribute("data-theme");
-  syncThemeColorMeta(mode, dark);
-
-  if (!themeMediaBound) {
-    themeMediaBound = true;
-    darkQuery()?.addEventListener("change", () => {
-      const current = getStoredSettings().theme;
-      if (current === "system") applyTheme(current);
-    });
-  }
-};
-
 export const applySettingsToDom = (settings: AppSettings): void => {
   if (typeof window === "undefined") return;
   const root = document.documentElement;
+  root.removeAttribute("data-theme");
 
-  // 0. Language
-  const lang = settings.language || "id";
+  // 0. Language (Indonesian-only: never apply a stale "en" setting)
+  const lang = "id";
   root.lang = lang;
   localStorage.setItem(STORAGE_KEYS.lang, lang);
   window.dispatchEvent(new CustomEvent("kokunime:lang_change", { detail: { language: lang } }));
-
-  // 0b. Theme (before accents: dark variants depend on the data-theme scope)
-  applyTheme(settings.theme || "system");
 
   // 1. Accent
   if (settings.accent === "orange") {
@@ -222,13 +172,14 @@ export const applySettingsToDom = (settings: AppSettings): void => {
 
 export const saveSettings = (newSettings: AppSettings): void => {
   if (typeof window === "undefined") return;
+  const normalized: AppSettings = { ...newSettings, language: "id" };
   try {
-    const raw = JSON.stringify(newSettings);
+    const raw = JSON.stringify(normalized);
     cachedSettingsRaw = raw;
-    cachedSettingsObject = newSettings;
+    cachedSettingsObject = normalized;
     localStorage.setItem(SETTINGS_STORAGE_KEY, raw);
-    applySettingsToDom(newSettings);
-    window.dispatchEvent(new CustomEvent(SETTINGS_CHANGE_EVENT, { detail: newSettings }));
+    applySettingsToDom(normalized);
+    window.dispatchEvent(new CustomEvent(SETTINGS_CHANGE_EVENT, { detail: normalized }));
   } catch (err) {
     console.error("Failed to save settings to localStorage:", err);
   }
@@ -243,9 +194,6 @@ const isKnownStringValue = (key: string, value: string): boolean => {
   return [
     "id",
     "en",
-    "light",
-    "dark",
-    "system",
     "sans",
     "mono",
     "serif",

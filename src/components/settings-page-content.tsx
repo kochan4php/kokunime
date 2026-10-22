@@ -3,14 +3,12 @@
 import SettingsAboutSection from "@/components/settings/settings-about-section";
 import SettingsAppearanceSection from "@/components/settings/settings-appearance-section";
 import SettingsCatalogSection from "@/components/settings/settings-catalog-section";
-import SettingsLanguageSection from "@/components/settings/settings-language-section";
 import SettingsPreviewCard from "@/components/settings/settings-preview-card";
 import SectionHeader from "@/components/section-header";
 import SettingsStorageSection from "@/components/settings/settings-storage-section";
 import SettingsTypographySection from "@/components/settings/settings-typography-section";
 import {
   ACCENT_PRESETS,
-  AppLanguage,
   AppSettings,
   calculateStorageBreakdown,
   DEFAULT_SETTINGS,
@@ -100,9 +98,6 @@ const SettingsPageContent = (): JSX.Element => {
     const updated = { ...settings, [key]: value };
     setSettings(updated);
     saveSettings(updated);
-    if (key === "language") {
-      setLanguage(value as AppLanguage);
-    }
   };
 
   const backup = useBackupTools({
@@ -263,17 +258,11 @@ const SettingsPageContent = (): JSX.Element => {
         {/* Left / Primary Column (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
           <SettingsPreviewCard accentName={accentName} />
-          <SettingsLanguageSection
-            settings={settings}
-            mounted={mounted}
-            onLanguageChange={(lang) => updateSetting("language", lang)}
-            onReset={() => resetSection(["language"])}
-          />
           <SettingsAppearanceSection
             settings={settings}
             mounted={mounted}
             onUpdate={updateSetting}
-            onReset={() => resetSection(["theme", "accent", "nightShift", "reduceMotion"])}
+            onReset={() => resetSection(["accent", "nightShift", "reduceMotion"])}
           />
           <SettingsTypographySection
             settings={settings}
