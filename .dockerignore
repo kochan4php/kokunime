@@ -5,4 +5,7 @@
 *.md
 tests
 coverage
+.env
+.env.*
+!.env.example
 .env*.local
