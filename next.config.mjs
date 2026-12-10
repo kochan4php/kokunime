@@ -30,6 +30,7 @@ const nextConfig = {
   // dynamic is not compatible") — deferred until the API routes drop
   // force-dynamic; see docs/adr/0006. Do not enable partially.
   experimental: {
+    agentUpgrade: "security",
     // Client router cache: revisits within 30s reuse the RSC payload instead of
     // refetching, so back/forward and repeated nav feel instant.
     staleTimes: { dynamic: 30 },
